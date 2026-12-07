@@ -44,9 +44,24 @@ export default function ProjectCard({ progetto }) {
             className={`w-100 h-100 object-fit-contain p-2 transition-transform duration-500 ${styles.cardImg} ${isInView ? styles.inView : ''}`} 
           />
         ) : (
-          <span className="small text-uppercase text-muted letter-spacing-1">
-            {progetto.category}
-          </span>
+          <div 
+            className="w-100 h-100 d-flex flex-column align-items-center justify-content-center p-3 text-center border-bottom border-atelier"
+            style={{ backgroundColor: '#FAF8F5' }}
+          >
+            <div className="mb-2 text-amber">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.35" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 2L2 7l10 5 10-5-10-5z" />
+                <path d="M2 17l10 5 10-5" />
+                <path d="M2 12l10 5 10-5" />
+              </svg>
+            </div>
+            <span className="text-uppercase fw-bold text-amber letter-spacing-2" style={{ fontSize: '0.7rem' }}>
+              In Lavorazione
+            </span>
+            <span className="text-muted mt-1" style={{ fontSize: '0.78rem' }}>
+              Foto in arrivo
+            </span>
+          </div>
         )}
       </div>
 

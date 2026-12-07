@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { projects } from '../../data/ProjectsData.js';
 
@@ -8,6 +8,35 @@ export default function ProjectDetail() {
   const progetto = projects.find((p) => String(p.id) === String(id));
   
   const [activeIndex, setActiveIndex] = useState(0);
+  const [selectedImg, setSelectedImg] = useState(null);
+
+  const images = progetto?.images || [];
+
+  // Gestione tastiera (ESC per chiudere, Frecce per scorrere) quando il Lightbox è aperto
+  useEffect(() => {
+    if (!selectedImg) return;
+
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setSelectedImg(null);
+      } else if (e.key === 'ArrowLeft' && images.length > 1) {
+        setActiveIndex((prev) => {
+          const nextIdx = prev === 0 ? images.length - 1 : prev - 1;
+          setSelectedImg(images[nextIdx]);
+          return nextIdx;
+        });
+      } else if (e.key === 'ArrowRight' && images.length > 1) {
+        setActiveIndex((prev) => {
+          const nextIdx = prev === images.length - 1 ? 0 : prev + 1;
+          setSelectedImg(images[nextIdx]);
+          return nextIdx;
+        });
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [selectedImg, images]);
 
   if (!progetto) {
     return (
@@ -18,14 +47,20 @@ export default function ProjectDetail() {
     );
   }
 
-  const images = progetto.images || [];
-
   const handlePrev = () => {
-    setActiveIndex((prev) => (prev === 0 ? images.length - 1 : prev - 1));
+    setActiveIndex((prev) => {
+      const nextIdx = prev === 0 ? images.length - 1 : prev - 1;
+      if (selectedImg) setSelectedImg(images[nextIdx]);
+      return nextIdx;
+    });
   };
 
   const handleNext = () => {
-    setActiveIndex((prev) => (prev === images.length - 1 ? 0 : prev + 1));
+    setActiveIndex((prev) => {
+      const nextIdx = prev === images.length - 1 ? 0 : prev + 1;
+      if (selectedImg) setSelectedImg(images[nextIdx]);
+      return nextIdx;
+    });
   };
 
   return (
@@ -64,14 +99,22 @@ export default function ProjectDetail() {
                           className={`carousel-item ${index === activeIndex ? 'active' : ''}`}
                         >
                           <div 
-                            className="d-flex align-items-center justify-content-center p-2 bg-white"
-                            style={{ height: '500px', maxHeight: '70vh' }}
+                            className="d-flex align-items-center justify-content-center p-2 bg-white position-relative"
+                            style={{ height: '500px', maxHeight: '70vh', cursor: 'zoom-in' }}
+                            onClick={() => setSelectedImg(imgUrl)}
+                            title="Clicca per ingrandire"
                           >
                             <img 
                               src={imgUrl} 
                               alt={`${progetto.title} - Foto ${index + 1}`} 
                               className="w-100 h-100 object-fit-contain"
                             />
+                            <span 
+                              className="badge bg-dark bg-opacity-75 position-absolute bottom-0 end-0 m-3 fw-normal"
+                              style={{ pointerEvents: 'none' }}
+                            >
+                              Ingrandisci
+                            </span>
                           </div>
                         </div>
                       ))}
@@ -133,12 +176,33 @@ export default function ProjectDetail() {
                 </div>
               ) : (
                 <div 
-                  className="rounded-3 border border-atelier d-flex align-items-center justify-content-center bg-white"
-                  style={{ height: '400px', maxHeight: '60vh' }}
+                  className="rounded-3 border border-atelier d-flex flex-column align-items-center justify-content-center bg-white p-4 p-md-5 text-center shadow-sm"
+                  style={{ height: '420px', maxHeight: '60vh' }}
                 >
-                  <span className="text-muted small text-uppercase letter-spacing-1">
-                    Nessuna immagine disponibile
-                  </span>
+                  <div 
+                    className="w-100 h-100 border border-atelier rounded-2 d-flex flex-column align-items-center justify-content-center p-4"
+                    style={{ backgroundColor: '#FAF8F5' }}
+                  >
+                    <div className="mb-3 text-amber">
+                      <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M12 2L2 7l10 5 10-5-10-5z" />
+                        <path d="M2 17l10 5 10-5" />
+                        <path d="M2 12l10 5 10-5" />
+                      </svg>
+                    </div>
+
+                    <span className="text-uppercase small fw-bold text-amber letter-spacing-2 mb-2">
+                      In Lavorazione
+                    </span>
+
+                    <h3 className="h5 font-serif text-dark mb-2">
+                      Progetto in Fase di Realizzazione
+                    </h3>
+
+                    <p className="text-muted small mb-0" style={{ maxWidth: '320px' }}>
+                      Le fotografie delle finiture e i dettagli costruttivi verranno pubblicati al completamento dell'opera.
+                    </p>
+                  </div>
                 </div>
               )}
             </div>
@@ -170,7 +234,11 @@ export default function ProjectDetail() {
                 )}
 
                 <div className="pt-3 border-top border-atelier">
-                  <Link to="/contatti" className="btn btn-atelier-dark w-100 fw-semibold py-2">
+                  <Link 
+                    to="/contatti" 
+                    state={{ progettoRichiesto: progetto.title }}
+                    className="btn btn-atelier-dark w-100 fw-semibold py-2"
+                  >
                     Richiedi un Lavoro Simile
                   </Link>
                 </div>
@@ -189,6 +257,62 @@ export default function ProjectDetail() {
 
         </div>
       </section>
+
+      {/* Lightbox Modal a Schermo Intero */}
+      {selectedImg && (
+        <div
+          className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center p-3 p-md-5"
+          style={{ backgroundColor: 'rgba(15, 15, 15, 0.92)', zIndex: 1055 }}
+          onClick={() => setSelectedImg(null)}
+        >
+          {/* Pulsante Chiudi */}
+          <button
+            type="button"
+            className="btn btn-light rounded-circle position-absolute top-0 end-0 m-3 m-md-4 fw-bold shadow"
+            style={{ width: '42px', height: '42px', zIndex: 1060 }}
+            onClick={() => setSelectedImg(null)}
+            aria-label="Chiudi ingrandimento"
+          >
+            ✕
+          </button>
+
+          {/* Contenitore Immagine Ingrandita */}
+          <div 
+            className="position-relative d-flex align-items-center justify-content-center w-100 h-100"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <img
+              src={selectedImg}
+              alt={`${progetto.title} - Ingrandimento`}
+              className="rounded-2 shadow-lg bg-white"
+              style={{ maxWidth: '92vw', maxHeight: '88vh', objectFit: 'contain' }}
+            />
+
+            {images.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  onClick={handlePrev}
+                  className="btn btn-light rounded-circle position-absolute start-0 ms-2 shadow"
+                  style={{ width: '44px', height: '44px' }}
+                  aria-label="Foto precedente"
+                >
+                  ‹
+                </button>
+                <button
+                  type="button"
+                  onClick={handleNext}
+                  className="btn btn-light rounded-circle position-absolute end-0 me-2 shadow"
+                  style={{ width: '44px', height: '44px' }}
+                  aria-label="Foto successiva"
+                >
+                  ›
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      )}
 
     </div>
   );

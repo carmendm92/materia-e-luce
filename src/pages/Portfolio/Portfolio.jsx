@@ -1,8 +1,20 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { projects } from '../../data/ProjectsData';
 import ProjectCard from '../../components/ProjectCard/ProjectCard';
 
 export default function Portfolio() {
+  const [selectedCategory, setSelectedCategory] = useState('Tutti');
+
+  // Estrae dinamicamente 'Tutti' + le categorie uniche presenti in ProjectsData
+  const categories = ['Tutti', ...new Set(projects.map((p) => p.category))];
+
+  // Filtra l'array in base alla categoria selezionata
+  const filteredProjects =
+    selectedCategory === 'Tutti'
+      ? projects
+      : projects.filter((p) => p.category === selectedCategory);
+
   return (
     <div className="bg-atelier min-vh-100">
       
@@ -26,8 +38,32 @@ export default function Portfolio() {
       {/* Griglia Dinamica */}
       <section className="pb-5 border-top border-atelier">
         <div className="container py-5">
+
+          {/* Barra Filtri per Categoria */}
+          {categories.length > 2 && (
+            <div className="d-flex flex-wrap justify-content-center gap-2 mb-5">
+              {categories.map((category) => {
+                const isActive = selectedCategory === category;
+                return (
+                  <button
+                    key={category}
+                    type="button"
+                    onClick={() => setSelectedCategory(category)}
+                    className={`btn btn-sm px-4 py-2 fw-semibold rounded-pill transition-all ${
+                      isActive
+                        ? 'btn-atelier-dark shadow-sm'
+                        : 'btn-outline-dark bg-white'
+                    }`}
+                  >
+                    {category}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
           <div className="row g-4">
-            {projects.map((p) => (
+            {filteredProjects.map((p) => (
               <div key={p.id} className="col-md-6 col-lg-4">
                 <ProjectCard progetto={p} />
               </div>

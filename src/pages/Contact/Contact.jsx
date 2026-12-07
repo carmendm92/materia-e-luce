@@ -1,8 +1,30 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 
 export default function Contatti() {
-  const [formData, setFormData] = useState({ nome: '', email: '', messaggio: '' });
+  const location = useLocation();
+  const progettoRichiesto = location.state?.progettoRichiesto;
+
+  const getMessaggioIniziale = (titoloProgetto) =>
+    titoloProgetto
+      ? `Buongiorno, vorrei ricevere maggiori informazioni per realizzare un lavoro simile a: "${titoloProgetto}".\n\n`
+      : '';
+
+  const [formData, setFormData] = useState({
+    nome: '',
+    email: '',
+    messaggio: getMessaggioIniziale(progettoRichiesto),
+  });
   const [status, setStatus] = useState('idle'); // 'idle' | 'submitting' | 'success' | 'error'
+
+  useEffect(() => {
+    if (progettoRichiesto) {
+      setFormData((prev) => ({
+        ...prev,
+        messaggio: getMessaggioIniziale(progettoRichiesto),
+      }));
+    }
+  }, [progettoRichiesto]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -16,7 +38,7 @@ export default function Contatti() {
           Accept: 'application/json',
         },
         body: JSON.stringify({
-          access_key: '0642c083-2877-45b8-897d-1ce7663fc6da', // <-- Sostituisci con la chiave ricevuta via email da Web3Forms
+          access_key: import.meta.env.VITE_WEB3FORMS_KEY,
           subject: `Nuova richiesta da ${formData.nome} - Materia & Luce`,
           from_name: 'Sito Materia & Luce',
           name: formData.nome,
@@ -113,7 +135,7 @@ export default function Contatti() {
 
                     <a
                       href="#"
-                      //quando abbaimo i link, togli l'onClick e aggiungo target="_blank" rel="noopener noreferrer"
+                      // quando abbiamo i link, togli l'onClick e aggiungi target="_blank" rel="noopener noreferrer"
                       onClick={(e) => e.preventDefault()}
                       aria-label="Pinterest"
                       className="btn btn-outline-dark btn-sm d-inline-flex align-items-center gap-2 px-3 py-2"
@@ -150,6 +172,12 @@ export default function Contatti() {
                   </div>
                 ) : (
                   <form onSubmit={handleSubmit}>
+                    {progettoRichiesto && (
+                      <div className="alert alert-light border border-atelier small py-2 px-3 mb-4">
+                        Riferimento progetto: <strong className="text-dark">{progettoRichiesto}</strong>
+                      </div>
+                    )}
+
                     <div className="mb-4">
                       <label className="form-label small text-uppercase fw-semibold letter-spacing-1 text-dark">
                         Nome e Cognome
